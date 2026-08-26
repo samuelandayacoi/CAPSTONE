@@ -194,7 +194,7 @@ public class WorldBootstrap : MonoBehaviour
         ps.Stop();
         if (weather != null)
         {
-            weather.rainParticlesHeavy = ps;
+            weather.rainParticlesHeavy = rainGO;
             // Light rain variant is same with lower emission
             var lightGO = Instantiate(rainGO, rainGO.transform.position, Quaternion.identity);
             lightGO.name = "RainLight";
@@ -202,7 +202,7 @@ public class WorldBootstrap : MonoBehaviour
             var le = lps.main; le.maxParticles = 900;
             var lem = lps.emission; lem.rateOverTime = 300;
             lps.Stop();
-            weather.rainParticlesLight = lps;
+            weather.rainParticlesLight = lightGO;
         }
 
         // Trees
@@ -227,7 +227,7 @@ public class WorldBootstrap : MonoBehaviour
         }
     }
 
-    void CreateBox(Vector3 pos, Vector3 scale, Color col, string name)
+    GameObject CreateBox(Vector3 pos, Vector3 scale, Color col, string name)
     {
         var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
         go.name = name;
@@ -240,6 +240,7 @@ public class WorldBootstrap : MonoBehaviour
             m.color = col;
             r.material = m;
         }
+        return go;
     }
 
     GameObject CreateBuilding(Vector3 pos, Vector3 scale, Color col, string label, string name)

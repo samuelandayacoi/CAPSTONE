@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 [RequireComponent(typeof(CharacterController))]
 public class FirstPersonController : MonoBehaviour
@@ -27,77 +26,87 @@ public class FirstPersonController : MonoBehaviour
 
     void Update()
     {
-        // Mouse look
-        float mouseX = 0, mouseY = 0;
-        if (Mouse.current != null)
-        {
-            Vector2 delta = Mouse.current.delta.ReadValue();
-            mouseX = delta.x * mouseSensitivity * 0.1f;
-            mouseY = delta.y * mouseSensitivity * 0.1f;
-        }
+        // Mouse look - legacy Input
+        float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity;
+        float mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity;
         transform.Rotate(Vector3.up * mouseX);
         verticalRotation -= mouseY;
         verticalRotation = Mathf.Clamp(verticalRotation, -verticalLookLimit, verticalLookLimit);
         if (cameraTransform != null) cameraTransform.localRotation = Quaternion.Euler(verticalRotation, 0, 0);
 
-        // Movement
+        // Movement - WASD
         Vector2 input = Vector2.zero;
-        if (Keyboard.current != null)
-        {
-            if (Keyboard.current.wKey.isPressed) input.y += 1;
-            if (Keyboard.current.sKey.isPressed) input.y -= 1;
-            if (Keyboard.current.aKey.isPressed) input.x -= 1;
-            if (Keyboard.current.dKey.isPressed) input.x += 1;
-        }
-        bool sprint = Keyboard.current != null && Keyboard.current.leftShiftKey.isPressed;
+        if (Input.GetKey(KeyCode.W)) input.y += 1;
+        if (Input.GetKey(KeyCode.S)) input.y -= 1;
+        if (Input.GetKey(KeyCode.A)) input.x -= 1;
+        if (Input.GetKey(KeyCode.D)) input.x += 1;
+        bool sprint = Input.GetKey(KeyCode.LeftShift);
         float speed = sprint ? sprintSpeed : walkSpeed;
 
         // Flood slow
         if (WeatherManager.Instance != null && (WeatherManager.Instance.isFloodLevel1 || WeatherManager.Instance.isFloodLevel2))
         {
-            if (!InventoryManager.Instance.HasRaincoat())
+            if (InventoryManager.Instance != null && !InventoryManager.Instance.HasRaincoat())
                 speed *= 0.6f;
         }
 
         Vector3 move = transform.right * input.x + transform.forward * input.y;
+        // Normalize diagonal
+        if (move.magnitude > 1) move.Normalize();
         controller.Move(move * speed * Time.deltaTime);
 
         // Gravity
         isGrounded = controller.isGrounded;
         if (isGrounded && velocity.y < 0) velocity.y = -2f;
-        if (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame && isGrounded)
+        if (Input.GetKeyDown(KeyCode.Space) && isGrounded)
             velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
         velocity.y += gravity * Time.deltaTime;
         controller.Move(velocity * Time.deltaTime);
 
         // Interact
-        if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
+        if (Input.GetKeyDown(KeyCode.E))
             TryInteract();
 
-        if (Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame)
+        if (Input.GetKeyDown(KeyCode.Tab))
         {
-            // Toggle watch/phone UI handled in WatchUI
+            // Watch toggle handled in WatchUI
+            var watch = FindObjectOfType<WatchUI>();
+            if (watch != null && watch.enlargePanel != null)
+                watch.enlargePanel.SetActive(!watch.enlargePanel.activeSelf);
         }
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+        if (Input.GetKeyDown(KeyCode.Escape))
         {
             Cursor.lockState = Cursor.lockState == CursorLockMode.Locked ? CursorLockMode.None : CursorLockMode.Locked;
             Cursor.visible = !Cursor.visible;
+        }
+        // Lab keys 1-3 for Performance Task
+        if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Alpha3))
+        {
+            // Handled in PerformanceTaskManager Update polling too
         }
     }
 
     void TryInteract()
     {
         RaycastHit hit;
-        if (Physics.Raycast(cameraTransform.position, cameraTransform.forward, out hit, 3f))
+        Transform cam = cameraTransform != null ? cameraTransform : Camera.main != null ? Camera.main.transform : transform;
+        if (Physics.Raycast(cam.position, cam.forward, out hit, 3f))
         {
             var bus = hit.collider.GetComponent<BusStopInteract>();
-            if (bus != null) bus.Interact(this);
-
+            if (bus != null) { bus.Interact(this); return; }
             var desk = hit.collider.GetComponent<PCInteract>();
-            if (desk != null) desk.Interact();
-
+            if (desk != null) { desk.Interact(); return; }
             var customer = hit.collider.GetComponent<CustomerInteract>();
-            if (customer != null) customer.Interact();
+            if (customer != null) { customer.Interact(); return; }
+            var school = hit.collider.GetComponent<SchoolDoorInteract>();
+            if (school != null) { /* handled via trigger */ AcademicManager.Instance?.TryAttendClass(); return; }
+        }
+        // Also try distance check for bus stop (trigger)
+        Collider[] nearby = Physics.OverlapSphere(transform.position, 2.5f);
+        foreach (var c in nearby)
+        {
+            var bus = c.GetComponent<BusStopInteract>();
+            if (bus != null) { bus.Interact(this); return; }
         }
     }
 }

@@ -24,8 +24,8 @@ public class WeatherManager : MonoBehaviour
     [Range(0,1)] public float cancelChance = 0.6f; // independent
 
     [Header("VFX")]
-    public ParticleSystem rainParticlesLight;
-    public ParticleSystem rainParticlesHeavy;
+    public GameObject rainParticlesLight; // GameObject with ParticleSystem (avoid module dependency)
+    public GameObject rainParticlesHeavy;
     public GameObject floodWaterPlane; // raise Y for flood
 
     public event Action<WeatherType> OnWeatherChanged;
@@ -95,8 +95,8 @@ public class WeatherManager : MonoBehaviour
 
     void ApplyVFX()
     {
-        if (rainParticlesLight != null) rainParticlesLight.gameObject.SetActive(currentWeather == WeatherType.LightRain);
-        if (rainParticlesHeavy != null) rainParticlesHeavy.gameObject.SetActive(currentWeather == WeatherType.HeavyRain);
+        if (rainParticlesLight != null) rainParticlesLight.SetActive(currentWeather == WeatherType.LightRain);
+        if (rainParticlesHeavy != null) rainParticlesHeavy.SetActive(currentWeather == WeatherType.HeavyRain);
         if (floodWaterPlane != null)
         {
             Vector3 pos = floodWaterPlane.transform.position;
