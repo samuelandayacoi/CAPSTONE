@@ -42,7 +42,6 @@ public class UIManager : MonoBehaviour
         AddBorder(topBar, new Color(0, 0.9f, 1f));
 
         timeText = CreateText("TimeText", "10:24 AM  •  TUE 09/12", new Vector2(-760, 0), new Vector2(320, 30), 18, new Color(0, 1, 0.53f), topBar.transform);
-        timeText.font = Resources.GetBuiltinResource<TMP_FontAsset>("LiberationSans SDF.asset");
         nextText = CreateText("NextText", "NEXT: Lecture 10:30 (6m)  •  Late -5 Grade", new Vector2(-460, 0), new Vector2(420, 22), 12, Color.white, topBar.transform);
         moneyText = CreateText("MoneyText", "PHP 1,250  Energy 75%", new Vector2(580, 6), new Vector2(300, 16), 14, new Color(1, 0.84f, 0.31f), topBar.transform);
         gradeText = CreateText("GradeText", "GRADES B+ 87%  Late 1/3", new Vector2(840, 0), new Vector2(260, 30), 12, Color.white, topBar.transform);
@@ -125,9 +124,18 @@ public class UIManager : MonoBehaviour
         tmp.fontSize = fontSize;
         tmp.color = col;
         tmp.alignment = TextAlignmentOptions.Left;
-        // Try to get font
-        var font = Resources.GetBuiltinResource<TMP_FontAsset>("LiberationSans SDF.asset");
-        if (font != null) tmp.font = font;
+        // Safe font assignment - use TMP Settings default if available, avoid GetBuiltinResource crash
+        try
+        {
+            if (TMP_Settings.defaultFontAsset != null)
+                tmp.font = TMP_Settings.defaultFontAsset;
+            else
+            {
+                var loaded = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+                if (loaded != null) tmp.font = loaded;
+            }
+        }
+        catch { /* keep Unity default font */ }
         return tmp;
     }
 
