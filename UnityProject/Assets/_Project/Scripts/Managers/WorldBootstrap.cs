@@ -12,10 +12,19 @@ public class WorldBootstrap : MonoBehaviour
     public GameObject playerPrefab; // if null, creates capsule FPS
     public Vector3 playerSpawn = new Vector3(0, 2, -12);
 
-    [Header("World Scale")]
-    public Material groundMat;
-    public Material roadMat;
-    public Material waterMat;
+    [Header("World Scale - PBR Photoreal (drag Mats from Assets/_Project/Materials/PBR/)")]
+    public Material groundMat; // M_Ground_Asphalt
+    public Material roadMat; // M_Road_Asphalt
+    public Material waterMat; // M_Water_Flood
+    public Material sidewalkMat; // M_Sidewalk_Concrete
+    public Material homeMat; // M_Building_HomePlaster
+    public Material schoolMat; // M_SchoolWall
+    public Material storeMat; // M_711_Store
+    public Material pcShopMat; // M_PCShopMetal
+    public Material roofMat; // M_Roof_Tiles
+    public Material woodMat; // M_WoodDesk
+    public Material foliageMat; // M_Foliage
+    public Material treeBarkMat; // M_TreeBark
 
     void Awake()
     {
@@ -53,7 +62,7 @@ public class WorldBootstrap : MonoBehaviour
     {
         if (GameObject.Find("Ground") != null) return; // already has world
 
-        // Ground
+        // Ground - PBR if assigned, else flat fallback (not Roblox)
         var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
         ground.name = "Ground";
         ground.transform.position = new Vector3(0, 0, 12);
@@ -61,9 +70,11 @@ public class WorldBootstrap : MonoBehaviour
         var groundR = ground.GetComponent<Renderer>();
         if (groundR != null)
         {
-            Material m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            m.color = new Color(0.30f, 0.60f, 0.32f);
-            groundR.material = m;
+            Material m = groundMat != null ? groundMat : Resources.Load<Material>("Materials/PBR/M_Ground_Asphalt");
+            if (m != null) groundR.material = m;
+            else { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); m.color = new Color(0.30f, 0.60f, 0.32f); groundR.material = m; }
+            // Fix tiling for realism
+            if (groundR.material.HasProperty("_BaseMap")) groundR.material.SetTextureScale("_BaseMap", new Vector2(8, 8));
         }
 
         // Road H
@@ -74,7 +85,7 @@ public class WorldBootstrap : MonoBehaviour
         CreateBox(new Vector3(-8, 0.05f, 12), new Vector3(4, 0.2f, 60), new Color(0.42f, 0.42f, 0.43f), "Sidewalk_L");
         CreateBox(new Vector3(8, 0.05f, 12), new Vector3(4, 0.2f, 60), new Color(0.42f, 0.42f, 0.43f), "Sidewalk_R");
 
-        // Flood Water Plane (hidden initially)
+        // Flood Water Plane (PBR water, hidden initially)
         var water = GameObject.CreatePrimitive(PrimitiveType.Plane);
         water.name = "FloodWater";
         water.transform.position = new Vector3(0, -0.6f, 12);
@@ -82,12 +93,19 @@ public class WorldBootstrap : MonoBehaviour
         var wr = water.GetComponent<Renderer>();
         if (wr != null)
         {
-            Material wm = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            wm.color = new Color(0.42f, 0.66f, 0.84f, 0.65f);
-            // Transparent
-            wm.SetFloat("_Surface", 1);
-            wm.SetFloat("_Blend", 0);
-            wr.material = wm;
+            Material wm = waterMat != null ? waterMat : Resources.Load<Material>("Materials/PBR/M_Water_Flood");
+            if (wm != null) wr.material = wm;
+            else
+            {
+                wm = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                wm.color = new Color(0.42f, 0.66f, 0.84f, 0.65f);
+                wm.SetFloat("_Surface", 1);
+                wm.SetFloat("_Blend", 0);
+                // Photoreal: high smoothness + metallic 0 for water
+                if (wm.HasProperty("_Smoothness")) wm.SetFloat("_Smoothness", 0.95f);
+                if (wm.HasProperty("_Metallic")) wm.SetFloat("_Metallic", 0f);
+                wr.material = wm;
+            }
         }
         water.SetActive(false);
         var weather = FindObjectOfType<WeatherManager>();
@@ -221,9 +239,9 @@ public class WorldBootstrap : MonoBehaviour
         var r = go.GetComponent<Renderer>();
         if (r != null)
         {
-            Material m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            m.color = new Color(0.23f, 0.23f, 0.24f);
-            r.material = m;
+            Material m = roadMat != null ? roadMat : Resources.Load<Material>("Materials/PBR/M_Road_Asphalt");
+            if (m != null) r.material = m;
+            else { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); m.color = new Color(0.23f, 0.23f, 0.24f); r.material = m; }
         }
     }
 
@@ -236,9 +254,14 @@ public class WorldBootstrap : MonoBehaviour
         var r = go.GetComponent<Renderer>();
         if (r != null)
         {
-            Material m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            m.color = col;
-            r.material = m;
+            Material m = null;
+            // Try PBR by name for reality (not flat Roblox)
+            if (name.Contains("Sidewalk") && sidewalkMat != null) m = sidewalkMat;
+            else if (name.Contains("Sidewalk")) m = Resources.Load<Material>("Materials/PBR/M_Sidewalk_Concrete");
+            else if (name.Contains("Desk") && woodMat != null) m = woodMat;
+            else if (name.Contains("Desk")) m = Resources.Load<Material>("Materials/PBR/M_WoodDesk");
+            if (m != null) r.material = m;
+            else { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); m.color = col; r.material = m; }
         }
         return go;
     }
@@ -252,9 +275,17 @@ public class WorldBootstrap : MonoBehaviour
         var r = go.GetComponent<Renderer>();
         if (r != null)
         {
-            Material m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            m.color = col;
-            r.material = m;
+            Material m = null;
+            if (name == "HOME" && homeMat != null) m = homeMat;
+            else if (name == "HOME") m = Resources.Load<Material>("Materials/PBR/M_Building_HomePlaster");
+            else if (name == "SCHOOL" && schoolMat != null) m = schoolMat;
+            else if (name == "SCHOOL") m = Resources.Load<Material>("Materials/PBR/M_SchoolWall");
+            else if (name == "WORK" && storeMat != null) m = storeMat;
+            else if (name == "WORK") m = Resources.Load<Material>("Materials/PBR/M_711_Store");
+            else if (name == "PCSHOP" && pcShopMat != null) m = pcShopMat;
+            else if (name == "PCSHOP") m = Resources.Load<Material>("Materials/PBR/M_PCShopMetal");
+            if (m != null) r.material = m;
+            else { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); m.color = col; r.material = m; }
         }
         // Windows (simple emissive quads)
         for (int i = 0; i < 2; i++)
@@ -327,12 +358,20 @@ public class WorldBootstrap : MonoBehaviour
         trunk.name = "Trunk";
         trunk.transform.position = pos + new Vector3(0, 1.5f, 0);
         trunk.transform.localScale = new Vector3(0.4f, 1.5f, 0.4f);
-        var tr = trunk.GetComponent<Renderer>(); if (tr != null) { Material m = new Material(Shader.Find("Universal Render Pipeline/Lit")); m.color = new Color(0.29f, 0.18f, 0.09f); tr.material = m; }
+        var tr = trunk.GetComponent<Renderer>(); if (tr != null) {
+            Material m = treeBarkMat != null ? treeBarkMat : Resources.Load<Material>("Materials/PBR/M_TreeBark");
+            if (m != null) tr.material = m;
+            else { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); m.color = new Color(0.29f, 0.18f, 0.09f); tr.material = m; }
+        }
         var foliage = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         foliage.name = "Foliage";
         foliage.transform.position = pos + new Vector3(0, 3.4f, 0);
         foliage.transform.localScale = new Vector3(2.2f, 2.2f, 2.2f);
-        var fr = foliage.GetComponent<Renderer>(); if (fr != null) { Material m = new Material(Shader.Find("Universal Render Pipeline/Lit")); m.color = new Color(0.18f, 0.49f, 0.20f); fr.material = m; }
+        var fr = foliage.GetComponent<Renderer>(); if (fr != null) {
+            Material m = foliageMat != null ? foliageMat : Resources.Load<Material>("Materials/PBR/M_Foliage");
+            if (m != null) fr.material = m;
+            else { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); m.color = new Color(0.18f, 0.49f, 0.20f); fr.material = m; }
+        }
     }
 
     void EnsurePlayer()
