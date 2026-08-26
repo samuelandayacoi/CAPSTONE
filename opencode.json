@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "unity": {
+      "command": "npx",
+      "args": ["-y", "unity-mcp"],
+      "description": "Free live Unity Editor connection - requires Unity package com.gamelovers.mcp-unity installed",
+      "env": {}
+    }
+  }
+}

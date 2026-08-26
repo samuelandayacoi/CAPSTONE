@@ -1,0 +1,8 @@
+{
+  "files.exclude": {
+    "Library/": true,
+    "Temp/": true,
+    "Obj/": true,
+    "Logs/": true
+  }
+}

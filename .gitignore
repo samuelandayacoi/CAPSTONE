@@ -1,0 +1,16 @@
+# Unity
+UnityProject/Library/
+UnityProject/Temp/
+UnityProject/Obj/
+UnityProject/Build/
+UnityProject/Builds/
+UnityProject/Logs/
+UnityProject/MemoryCaptures/
+UnityProject/Recordings/
+# Keep meta
+!UnityProject/Assets/**/*.meta
+# macOS
+.DS_Store
+# Python tmp
+/tmp/
+__pycache__/

@@ -1,51 +1,45 @@
-# MCP Unity Connection - Free Live Control
+# MCP Unity Live Connection - FREE (requires Unity Hub)
 
-This project supports **live connection** so Muse Spark (opencode) can edit the Unity scene directly.
+## Prereqs (all free, already installed)
+- Unity Hub + Unity 6000.5.10f1 at /Applications/Unity/Hub/Editor/6000.5.10f1 (installed ✓)
+- Node.js 24.19.0 / npm 11.17.0 (installed ✓)
+- Unity Personal < $100k = free, Node = free
 
-## Option A - Simple (no MCP, still good graphics)
-You already have good graphics without MCP. Just open UnityProject in Unity Hub and Play.
+## Correct Packages (verified)
+- Unity Package (Editor): `https://github.com/CoderGamester/mcp-unity.git`  (com.gamelovers.mcp-unity v1.4.0, MIT)
+- NPM Server: `unity-mcp@1.1.0` (npmjs, by artmann) -> run via `npx -y unity-mcp`
 
-## Option B - Live MCP (Free)
-### Prerequisites (all free)
-- Unity Hub + Unity 6000.5.10f1 (already installed at /Applications/Unity/Hub/Editor/6000.5.10f1)
-- Node.js 24.19.0 (installed)
-- No payment required - Personal free if < $100k revenue
+## Steps (after opening UnityProject in Hub)
 
-### Steps
-1. In Unity: `Window -> Package Manager -> + -> Add package from git URL`
+1. **Install MCP in Unity:**
+   `Window -> Package Manager -> + -> Add package from git URL`
    Paste:
    ```
    https://github.com/CoderGamester/mcp-unity.git
    ```
-   (Alternative if not found: `https://github.com/bearz-io/unity-mcp.git`)
+   Wait for import. Menu `Tools -> MCP Unity` should appear.
 
-2. After install, in Unity menu: `Tools -> MCP Unity -> Server Window` -> Click `Start Server` (default port 6400)
+2. **Start MCP Server in Unity:**
+   `Tools -> MCP Unity -> Server Window` -> Click `Start` (default port 6400, check console: `MCP Unity server started on port 6400`)
 
-3. In Terminal at project root:
+3. **Start NPM bridge (keep terminal open):**
    ```bash
-   npx mcp-unity --port 6400
+   npx -y unity-mcp
+   # or if behind proxy: npm i -g unity-mcp && unity-mcp
    ```
-   Keep it running.
 
-4. In opencode: add to `opencode.json` at workspace root (`~/.config/opencode/opencode.json` or `./opencode.json`):
+4. **Connect opencode:**
+   `opencode.json` already has:
    ```json
-   {
-     "mcpServers": {
-       "unity": {
-         "command": "npx",
-         "args": ["mcp-unity", "--port", "6400"],
-         "env": {}
-       }
-     }
-   }
+   "mcpServers": { "unity": { "command": "npx", "args": ["-y", "unity-mcp"] } }
    ```
-   Restart opencode. Then I can call `unity_create_gameobject`, `unity_set_transform`, etc. live.
+   Restart opencode. Run `mcp/list_tools` -> should show 20+ unity tools (create_gameobject, set_transform, etc.)
 
-### Why MCP?
-- I can place 3D models, set PBR materials, create rain particles, wire UI live while you watch Editor update.
-- Without MCP, I generate files and you manually refresh.
+## Without MCP (still good graphics)
+You don't need MCP for good graphics. Unity URP renders photorealistic PBR anyway. MCP just lets me edit scene live. If you skip MCP, I still scaffold files and you Play.
 
-### Verification
-After starting MCP server, in Unity Console you should see: `MCP Unity server started on port 6400`.
-In opencode, running `mcp/list_tools` should show unity tools.
+## Troubleshooting
+- If `npx unity-mcp` 404, use `npm i -g unity-mcp` then `unity-mcp`
+- If port 6400 busy, change in Unity MCP Window to 6401 and update opencode.json args: `["-y","unity-mcp","--port","6401"]`
+- Check Node: `node -v` should be >=18
 

@@ -1,0 +1,14 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+# This is a placeholder for WatchCanvas prefab. 
+# Actual canvas will be created at runtime by UIManager.
+# See Assets/_Project/Scripts/UI/UIManager.cs which builds HUD procedurally.
+# To manually create in Editor:
+# - Create Canvas (Screen Space Overlay)
+# - Add WatchUI.cs to Canvas
+# - Child: Panel TopBar (0,0,1920,44) image #0A0A0A
+# - Child: Text Time (10:24 AM TUE) font Courier, color #00FF88
+# - Child: Text Next (NEXT: Lecture 10:30) font Helvetica, color white
+# - Child: Panel Announcement (center top, yellow #FFF59D)
+# - Child: Panel Watch Big (bottom left, black + green LCD)
+# Prefab GUID: will be generated on import
